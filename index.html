@@ -5,10 +5,49 @@
 <!-- The page is the program's window: it is not zoomed or scrolled by fingers, and it fills the screen around a
      notch. With a keyboard on the screen the page becomes as tall as what is left above it. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<title>TarazedCad</title>
-<meta name="description" content="TarazedCad: parametric 3D CAD in the browser. Sketches, solids, assemblies and drawings on its own geometry kernel. Your files stay on your computer; nothing is uploaded.">
+<title>TarazedCad: free 3D CAD in your browser</title>
+<meta name="description" content="Free parametric 3D CAD that runs in your browser: sketches, solids, assemblies, drawings and renders. Nothing to install, no account, open source.">
+<link rel="canonical" href="https://tarazedcad.com/">
 <meta name="theme-color" content="#f2f3f5">
 <meta name="color-scheme" content="light">
+<!-- What a link to the site shows where it is shared (a chat, a search page): the title, a line, and social.png
+     (tools/make_social.py; web/pack.py puts it in the site). The same facts for search engines as structured data. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TarazedCad">
+<meta property="og:title" content="TarazedCad: free 3D CAD in your browser">
+<meta property="og:description" content="Free parametric 3D CAD that runs in your browser: sketches, solids, assemblies, drawings and renders. Nothing to install, no account, open source.">
+<meta property="og:url" content="https://tarazedcad.com/">
+<meta property="og:image" content="https://tarazedcad.com/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="TarazedCad: the name, its motto and a rendered model rocket">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TarazedCad: free 3D CAD in your browser">
+<meta name="twitter:description" content="Free parametric 3D CAD that runs in your browser: sketches, solids, assemblies, drawings and renders. Nothing to install, no account, open source.">
+<meta name="twitter:image" content="https://tarazedcad.com/social.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "TarazedCad",
+ "url": "https://tarazedcad.com/",
+ "description": "Free parametric 3D CAD that runs in your browser: sketches, solids, assemblies, drawings and renders. Nothing to install, no account, open source.",
+ "applicationCategory": "DesignApplication",
+ "operatingSystem": "Any (web browser)",
+ "image": "https://tarazedcad.com/social.png",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "author": {
+  "@type": "Person",
+  "name": "Kyle Tucker"
+ },
+ "license": "https://opensource.org/licenses/MIT",
+ "isAccessibleForFree": true
+}
+</script>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -28,6 +67,7 @@
            -webkit-user-select: text; user-select: text; touch-action: auto; }
   #shell .name { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 600; }
   #shell .name img { width: 44px; height: 44px; }
+  #shell .motto { margin: 12px 0 0; font-style: italic; color: #3a4654; line-height: 1.45; }
   #status { margin: 14px 0 8px; white-space: pre-wrap; }
   #bar { height: 6px; background: #e4e7ec; border-radius: 3px; overflow: hidden; }
   #bar div { width: 0; height: 100%; background: #2f7fd6; border-radius: 3px; transition: width .15s linear; }
@@ -54,13 +94,14 @@
 <button id="keys-button" type="button" hidden title="Show the keyboard" aria-label="Show the keyboard">&#9000;</button>
 <div id="shell" role="status">
   <div class="name"><img src="icon.svg" alt=""><span>TarazedCad</span></div>
+  <p class="motto">CAD should be as easy to reach as finding a star without a telescope in the night sky.</p>
   <p id="status">Loading...</p>
   <div id="bar"><div></div></div>
   <pre id="detail" hidden></pre>
   <button id="reload" type="button" hidden>Reload the page</button>
-  <p class="about">This page is the whole program: it runs in your browser. Your files stay on your computer and nothing is uploaded.
-    <a id="source" target="_blank" rel="noopener">Source code</a> &middot; MIT licence &middot; &copy; 2026 Kyle Tucker</p>
-  <noscript><p>TarazedCad is a program written for the browser: it needs JavaScript to be allowed for this page.</p></noscript>
+  <p class="about">Free and easy 3D CAD. This page is the whole program: it runs in your browser. Your files stay on your computer and nothing is uploaded.
+    <a href="about/">About TarazedCad</a> &middot; <a id="source" target="_blank" rel="noopener">Source code</a> &middot; MIT licence &middot; &copy; 2026 Kyle Tucker</p>
+  <noscript><p>TarazedCad is a program written for the browser: it needs JavaScript to be allowed for this page. <a href="about/">What it is and what it does</a>.</p></noscript>
 </div>
 <div id="small" hidden>This screen is small for TarazedCad: it is drawn smaller to fit, and part of the toolbar is out of reach. A tablet held sideways or a computer shows all of it. You can still try it here.
   <br><button type="button">Carry on</button></div>

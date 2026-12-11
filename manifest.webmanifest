@@ -1,7 +1,10 @@
 {
   "name": "TarazedCad",
   "short_name": "TarazedCad",
-  "description": "Parametric 3D CAD in the browser. Your files stay on your computer.",
+  "description": "Free and easy 3D CAD that runs in your browser: sketches, solids, assemblies, drawings and renders. Your files stay on your computer.",
+  "id": "./",
+  "lang": "en",
+  "categories": ["productivity", "utilities"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

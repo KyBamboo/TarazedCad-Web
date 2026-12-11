@@ -258,7 +258,12 @@ async function start(m) {
     // the program keeps there (the fonts' glyphs, every mesh, the shaders, the 3D picture) would all have to be
     // made again; it is not: the design is saved for recovery and the page asks for a reload.
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (host && shownYet) halt('lost'); else { stopped = true; postMessage({ type: 'error', text: 'The browser took the 3D graphics away while TarazedCad was starting.' }); } });
-    const [{ dotnet }, { makeGpu }] = await Promise.all([import('./_framework/dotnet.js' + stamp), import('./gpu.js' + stamp)]);
+    // The runtime's folder: "_framework" as built; a packed site names its own in build.json (web/pack.py calls it
+    // "framework", because GitHub Pages leaves out every folder whose name begins with an underscore unless a file
+    // named .nojekyll is there, and that file is easily lost on the way up). The runtime finds its other files beside
+    // dotnet.js, wherever that is.
+    const framework = (m.build && m.build.framework) || '_framework';
+    const [{ dotnet }, { makeGpu }] = await Promise.all([import('./' + framework + '/dotnet.js' + stamp), import('./gpu.js' + stamp)]);
     const loader = loaderFor(m.build);
     // (A site as built, with no list of sizes: the runtime says how many of its files have arrived.)
     const config = loader ? {} : { onDownloadResourceProgress: (done, of) => postMessage({ type: 'status', text: `Loading TarazedCad... ${done} of ${of} files` }) };

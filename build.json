@@ -1,9 +1,10 @@
 {
-"build": "a653a7e5e02a",
+"build": "b9f53eb9982f",
+"framework": "framework",
 "packed": [
 "dotnet.native.wasm"
 ],
-"total": 23151381,
+"total": 23245084,
 "sizes": {
 "Microsoft.Win32.Primitives.wasm": 4885,
 "Microsoft.Win32.Registry.wasm": 8981,
@@ -55,13 +56,13 @@
 "TarazedCad.Render.wasm": 267029,
 "TarazedCad.Sketch.wasm": 231701,
 "TarazedCad.Step.wasm": 171797,
-"TarazedCad.UI.wasm": 861461,
-"TarazedCad.Web.wasm": 1386773,
+"TarazedCad.UI.wasm": 951061,
+"TarazedCad.Web.wasm": 1391381,
 "blazor.boot.json": 5483,
 "dotnet.js": 35871,
 "dotnet.js.map": 49829,
 "dotnet.native.js": 153120,
-"dotnet.native.wasm": 11216228,
+"dotnet.native.wasm": 11215723,
 "dotnet.runtime.js": 223202,
 "dotnet.runtime.js.map": 318294
 }

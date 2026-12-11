@@ -261,13 +261,34 @@ window.addEventListener('focus', () => worker.postMessage({ type: 'focus', on: t
 //            are not asked anything, and the file arrives as a download under the design's name.
 // ?picker=0 uses the plain routes everywhere (the tests do: a headless browser shows no native "save as").
 // (?picker=opfs, for the tests only: a "save as" picker that answers by itself with a file in the browser's own
-// storage for this site, whose handle is written through exactly as a picked file's is.)
-if (params.get('picker') === 'opfs') window.showSaveFilePicker = async o => (await navigator.storage.getDirectory()).getFileHandle('picked-' + (o.suggestedName || 'file'), { create: true });
+// storage for this site, whose handle is written through exactly as a picked file's is.
+// Both test pickers also keep what they were asked (window.tarazedPickers), and the "open" one then gives up as a
+// person pressing Cancel does.)
+if (params.get('picker') === 'opfs') {
+    const asked = window.tarazedPickers = [];
+    window.showSaveFilePicker = async o => { asked.push({ save: true, options: o }); return (await navigator.storage.getDirectory()).getFileHandle('picked-' + (o.suggestedName || 'file'), { create: true }); };
+    window.showOpenFilePicker = async o => { asked.push({ save: false, options: o }); throw new DOMException('cancelled by the test', 'AbortError'); };
+}
 const handles = new Map();                           // the files the browser has given a handle to, by token
 let tokens = 0, unsaved = false;
 const delivered = [];                                // what was saved, for the tests: {name, bytes, how}
 const handlePickers = params.get('picker') !== '0' && 'showOpenFilePicker' in window && 'showSaveFilePicker' in window;
-const types = lines => lines.split('\n').map(l => l.split('|')).filter(t => t[1]).map(t => ({ description: t[0], accept: { 'application/octet-stream': t[1].split(',') } }));
+// The kind of a file by its ending, for the browser's own "open" and "save as". Never "application/octet-stream":
+// for that kind Chrome adds the endings it knows itself (.com, .exe, .bin) to every entry of the list, and the
+// list read "STEP (*.step;*.com;*.exe;*.bin)". Each ending has its own kind here (a registered one where there is
+// one that brings no other endings with it, a private "application/x-..." otherwise), so a list entry shows its
+// own endings and nothing else.
+const KINDS = {
+    step: 'model/step', stp: 'model/step', stl: 'model/stl', obj: 'model/obj', '3mf': 'model/3mf', dxf: 'image/vnd.dxf',
+    gltf: 'model/gltf+json', glb: 'model/gltf-binary', pdf: 'application/pdf', png: 'image/png', svg: 'image/svg+xml',
+    apx: 'application/x-tarazedcad', apxs: 'application/x-tarazedcad-script', kicad_pcb: 'application/x-kicad-pcb'
+};
+const kindOf = name => { const e = (/\.([^.]+)$/.exec(name) || [, ''])[1].toLowerCase(); return KINDS[e] || 'application/x-' + (e.replace(/[^a-z0-9]+/g, '-') || 'file'); };
+const types = lines => lines.split('\n').map(l => l.split('|')).filter(t => t[1]).map(t => {
+    const accept = {};
+    for (const ending of t[1].split(',').map(x => x.trim()).filter(x => x)) (accept[kindOf(ending)] ||= []).push(ending);
+    return { description: t[0], accept };
+});
 const keep = handle => { handles.set(++tokens, handle); return tokens; };
 const picked = (id, name, token, data) => worker.postMessage({ type: 'picked', id, name, token, data }, data ? [data] : []);
 
@@ -359,7 +380,7 @@ async function deliver(m) {
     }
     if (how === 'download') {
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([m.data]));
+        link.href = URL.createObjectURL(new Blob([m.data], { type: kindOf(m.name) }));
         link.download = m.name;
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
