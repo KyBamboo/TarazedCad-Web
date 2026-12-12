@@ -15,12 +15,17 @@
 //                          {type:'picked', id, name, token, data}    the picker's answer (name '' = given up; data: a file to open)
 //                          {type:'confirmed', id, yes}               the answer to a question
 //                          {type:'drop', files:[{name, data}]}       files dropped on the page
+//                          {type:'launch', name, token, data}        a file the installed app was started with (or handed while running)
+//                          {type:'installable', state}               0 not offered, 1 can be installed now, 2 installed
+//                          {type:'installed', accepted}              the visitor's answer to the browser's install question
 //                          {type:'readback', name}                   (tests: what the canvas shows, after the next frame)
 //                          {type:'ask', id, what}                    (tests: 'cost' or 'state')
 // Messages to the page:    {type:'pick', id, save, title, name, types}  show the picker ("Label|.ext,.ext" a line)
 //                          {type:'confirm', id, message}             ask yes or no
 //                          {type:'deliver', token, name, data}       a saved file: write it through the handle, or download it
 //                          {type:'dirty', dirty}                     whether there is unsaved work
+//                          {type:'link', url}                        open this web address
+//                          {type:'install'}                          show the browser's "install as an app?" question
 //                          {type:'status', text}
 //                          {type:'ready', timings:{runtime, build, firstFrame}, gl, built}
 //                          {type:'cursor', css}   {type:'title', text}
@@ -124,6 +129,9 @@ function handle(m) {
         case 'picked': if (m.data) incoming(m.name, m.data); host.Picked(m.id, m.name || '', m.token || 0); break;
         case 'confirmed': if (typeof m.id === 'string') { const done = answers.get(m.id); answers.delete(m.id); if (done) done(m.yes); } else host.Confirmed(m.id, !!m.yes); break;
         case 'drop': host.Dropped(m.files.map(f => incoming(f.name, f.data)).join('\n')); break;
+        case 'launch': host.Launched(incoming(m.name, m.data), m.token || 0); break;
+        case 'installable': host.Installable(m.state); break;
+        case 'installed': host.InstallAnswered(!!m.accepted); break;
         case 'ask': ask(m).then(text => postMessage({ type: 'answer', id: m.id, text })); break;
     }
 }
@@ -286,6 +294,7 @@ async function start(m) {
         showDirty: dirty => postMessage({ type: 'dirty', dirty }),
         showKeyboard: on => postMessage({ type: 'keyboard', on }),
         openLink: url => postMessage({ type: 'link', url }),
+        askInstall: () => postMessage({ type: 'install' }),
         startSlices,
     });
     host = (await getAssemblyExports(getConfig().mainAssemblyName)).TarazedCad.Web.WebHost;
@@ -306,8 +315,9 @@ async function start(m) {
     const version = host.Show(canvas.width, canvas.height, m.ratio);
     await shown;
     timings.firstFrame = seconds() - timings.runtime - timings.build;
-    // The Welcome dialog, over the start-up design, unless the visitor has turned it off (or a test is driving).
-    if (m.welcome && !recovered) host.Welcome();
+    // The Welcome dialog, over the start-up design (not when a test is driving, and not when the installed app was
+    // started with a file: that file is waiting in the queue and is opened next, and the visitor came for it).
+    if (m.welcome && !recovered && !queued.some(q => q.type === 'launch')) host.Welcome();
     postMessage({ type: 'ready', timings, gl: version, built, restored, recovered });
     shownYet = true;
     for (const q of queued.splice(0)) handle(q);

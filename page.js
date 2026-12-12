@@ -78,6 +78,7 @@ worker.onmessage = e => {
     else if (m.type === 'confirm') worker.postMessage({ type: 'confirmed', id: m.id, yes: window.confirm(m.message) });
     else if (m.type === 'deliver') deliver(m);
     else if (m.type === 'link') openLink(m.url);
+    else if (m.type === 'install') install();
     else if (m.type === 'dirty') unsaved = m.dirty;
     else if (m.type === 'pixels') { const done = waiting.get(m.name); waiting.delete(m.name); if (done) done(m); }
     else if (m.type === 'answer') { const done = waiting.get(m.id); waiting.delete(m.id); if (done) done(m.text); }
@@ -436,6 +437,64 @@ window.addEventListener('drop', async e => {
 // Leaving the page with unsaved work: the browser asks first, in its own words.
 window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
 
+// ---------------------------------------------------------------- installed as an app
+// Chrome and Edge can install the page as an app of its own (its own window, an icon among the system's apps): the
+// manifest is all they need. When they are ready to, they say so with a 'beforeinstallprompt' event, whose prompt()
+// shows the browser's own "Install app?" question. The page keeps that event and tells the program, which then shows
+// "Install TarazedCad..." in its Help menu and "Install as an app" in the Welcome dialog; asked from there, the
+// question is shown and the answer goes back. Browsers that never say so (Firefox, Safari) show nothing of this.
+//   state: 0 not offered, 1 can be installed now, 2 installed (this window is the app, or it has just been installed)
+let installOffer = null, installState = -1;
+const standalone = () => navigator.standalone === true || ['standalone', 'window-controls-overlay', 'minimal-ui'].some(d => matchMedia('(display-mode: ' + d + ')').matches);
+function sayInstall(state) { if (state !== installState) { installState = state; worker.postMessage({ type: 'installable', state }); } }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installOffer = e; sayInstall(standalone() ? 2 : 1); });
+window.addEventListener('appinstalled', () => { installOffer = null; sayInstall(2); });
+sayInstall(standalone() ? 2 : 0);
+// The program asks for the browser's question. The browser shows it only as the visitor's own doing; the click that
+// asked went to the worker and came back, which most of the time still counts. Where it does not, a small card with
+// a real button is shown, and that button's click asks again.
+async function install() {
+    const offer = installOffer;
+    if (!offer) { sayInstall(standalone() ? 2 : 0); return; }
+    const answered = async () => {
+        // (An offer can be used once. After a "no" the browser makes a new one at the next visit, not before.)
+        installOffer = null;
+        let accepted = false;
+        try { accepted = (await offer.userChoice).outcome === 'accepted'; } catch { }
+        sayInstall(accepted ? 2 : 0);
+        worker.postMessage({ type: 'installed', accepted });
+    };
+    try { await offer.prompt(); await answered(); return; }
+    catch (e) { if (e && e.name !== 'NotAllowedError') { console.warn('TarazedCad: the browser did not show its install question: ' + e); installOffer = null; sayInstall(0); return; } }
+    const card = document.createElement('div'), yes = document.createElement('button'), no = document.createElement('button');
+    const gone = () => { window.removeEventListener('keydown', escape, true); card.remove(); canvas.focus(); };
+    const escape = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); gone(); } };
+    card.id = 'format'; card.setAttribute('role', 'dialog');
+    yes.type = 'button'; yes.textContent = 'Install TarazedCad';
+    yes.onclick = async () => { gone(); try { await offer.prompt(); await answered(); } catch (e) { console.warn('TarazedCad: the browser did not show its install question: ' + e); installOffer = null; sayInstall(0); } };
+    no.type = 'button'; no.className = 'quiet'; no.textContent = 'Not now'; no.onclick = gone;
+    card.append('Install TarazedCad as an app of its own? ', yes, ' ', no);
+    window.addEventListener('keydown', escape, true);
+    document.body.appendChild(card);
+    yes.focus();
+}
+
+// The installed app started with a file: a double click on a design (.apx) in the system's file manager (the
+// manifest's file_handlers), or a design handed to the app while it runs. The browser gives a handle to each file;
+// it goes the way of a file opened through the picker: its bytes to the worker, the handle kept here, so that a
+// later Save writes back to the same file where the browser allows. If the program is still loading, the worker
+// keeps the file until it is up, opens it then, and shows no Welcome dialog over it.
+async function launched(launch) {
+    for (const handle of (launch && launch.files) || []) {
+        try {
+            if (handle.kind && handle.kind !== 'file') continue;
+            const file = await handle.getFile(), data = await file.arrayBuffer();
+            worker.postMessage({ type: 'launch', name: file.name, token: keep(handle), data }, [data]);
+        } catch (e) { console.warn('TarazedCad: could not read the file the app was started with: ' + e); }
+    }
+}
+if ('launchQueue' in window) window.launchQueue.setConsumer(launched);
+
 // ---------------------------------------------------------------- tests (?test=1)
 // The page tells the server what happened (POST /report) and can hand over what the canvas shows (POST
 // /save/<name>.rgba?w=&h=, raw RGBA with the rows bottom-up). window.tarazedTest lets a test driver ask the
@@ -462,4 +521,19 @@ async function stored(name) {
     await fetch('/save/out-' + encodeURIComponent(name), { method: 'POST', body: await file.arrayBuffer() });
     return file.size;
 }
-window.tarazedTest = { readback, ask, state: () => ready, delivered: () => delivered, unsaved: () => unsaved, drop, stored, clipboard: () => clipboardSaid, storage: () => keepState };
+// launch(name) stands in for the system starting the app with a file: the file is one in the site's own storage
+// (written there by a test's "save as", ?picker=opfs), and its real handle goes to the page's launch consumer, as a
+// browser's would. launchNext(name) does the same at the very start of the next load of this page, while the
+// program is still loading. installing() is the state last told to the program.
+async function launch(name) {
+    const handle = await (await navigator.storage.getDirectory()).getFileHandle(name);
+    await launched({ files: [handle] });
+    return handle.name;
+}
+function launchNext(name) { sessionStorage.setItem('tarazedcad.test.launch', name); }
+if (params.has('test')) {
+    let early = null;
+    try { early = sessionStorage.getItem('tarazedcad.test.launch'); sessionStorage.removeItem('tarazedcad.test.launch'); } catch { }
+    if (early) launch(early).then(() => { window.tarazedLaunchedWhile = ready ? 'running' : 'loading'; });
+}
+window.tarazedTest = { readback, ask, state: () => ready, delivered: () => delivered, unsaved: () => unsaved, drop, stored, clipboard: () => clipboardSaid, storage: () => keepState, launch, launchNext, installing: () => installState };

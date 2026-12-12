@@ -47,21 +47,39 @@ export function makeGpu(gl, canvas, thinLines = false) {
     };
     const drawFramebuffer = t => t ? (t.msaaFbo || t.fbo) : null;
 
+    // What the page needs of the graphics is all in WebGL2 itself (no extension): textures RGBA8, SRGB8_ALPHA8 and
+    // R8 with mipmaps, a colour texture with a DEPTH24_STENCIL8 renderbuffer to draw into, multisampled renderbuffers
+    // of the same two kinds (up to MAX_SAMPLES, at least 4; left out if the device will not complete them), blits
+    // between them, readPixels as RGBA bytes, 32-bit indices, vertex arrays. No float textures or targets, no wide
+    // lines of GL's own, no points. tools/check_shaders.py checks that this stays so. What does differ between
+    // devices is how large a texture may be, and how strict the shader compiler is: both are said plainly here when
+    // they stop the program, with the device's name, so that a report says which device it was.
+    const device = () => {
+        try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String((e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER)); }
+        catch { return 'unknown'; }
+    };
+    const maxSize = () => Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+
     return {
         version: () => gl.getParameter(gl.VERSION) + ' | ' + gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
+        // The largest texture and target, in pixels a side (WebGL2 promises 2048; nearly every device gives 4096 or more).
+        maxSize,
 
         createProgram(vertexSource, fragmentSource, name) {
             const compile = (type, src) => {
                 const sh = gl.createShader(type);
                 gl.shaderSource(sh, src); gl.compileShader(sh);
                 if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
-                    throw new Error(`Shader '${name}' (${type === gl.VERTEX_SHADER ? 'vertex' : 'fragment'}) failed to compile:\n${gl.getShaderInfoLog(sh)}`);
+                    throw new Error(`This device's graphics refused one of TarazedCad's drawing programs, so it cannot draw here. Please report the lines below.\n`
+                        + `Device: ${device()}\nShader '${name}' (${type === gl.VERTEX_SHADER ? 'vertex' : 'fragment'}) failed to compile:\n${gl.getShaderInfoLog(sh)}`);
                 return sh;
             };
             const vs = compile(gl.VERTEX_SHADER, vertexSource), fs = compile(gl.FRAGMENT_SHADER, fragmentSource);
             const p = gl.createProgram();
             gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
-            if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`Shader program '${name}' failed to link:\n${gl.getProgramInfoLog(p)}`);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+                throw new Error(`This device's graphics refused one of TarazedCad's drawing programs, so it cannot draw here. Please report the lines below.\n`
+                    + `Device: ${device()}\nShader program '${name}' failed to link:\n${gl.getProgramInfoLog(p)}`);
             gl.deleteShader(vs); gl.deleteShader(fs);
             return add(programs, p);
         },
@@ -158,6 +176,9 @@ export function makeGpu(gl, canvas, thinLines = false) {
         // A colour texture with a depth buffer to draw into, and a multisampled twin where it can be had
         // (drawing goes to the twin; resolve averages its samples into the texture).
         createTarget(width, height, samples) {
+            // (Larger than the device can make: said in plain words, not left to fail as "incomplete".)
+            if (width > maxSize() || height > maxSize())
+                throw new Error(`The 3D view is ${width} x ${height} pixels, and this device's graphics can draw at most ${maxSize()} a side (${device()}). A smaller window, or the page zoomed out, brings it within reach.`);
             const t = { width, height, samples: 0, fbo: gl.createFramebuffer(), tex: gl.createTexture(), depth: gl.createRenderbuffer(), msaaFbo: null };
             gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
             gl.bindTexture(gl.TEXTURE_2D, t.tex);
@@ -171,7 +192,7 @@ export function makeGpu(gl, canvas, thinLines = false) {
             gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, width, height);
             gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, t.depth);
             const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-            if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('Framebuffer target incomplete (0x' + st.toString(16) + ').');
+            if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error(`This device's graphics (${device()}) would not make the picture the 3D view is drawn into (${width} x ${height}, status 0x${st.toString(16)}).`);
             samples = Math.min(samples, gl.getParameter(gl.MAX_SAMPLES));
             if (samples > 1) {
                 const m = gl.createFramebuffer(), c = gl.createRenderbuffer(), d = gl.createRenderbuffer();

@@ -8,6 +8,10 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "launch_handler": { "client_mode": "focus-existing" },
+  "file_handlers": [
+    { "action": "./", "accept": { "application/x-tarazedcad": [".apx"] } }
+  ],
   "background_color": "#f2f3f5",
   "theme_color": "#f2f3f5",
   "icons": [

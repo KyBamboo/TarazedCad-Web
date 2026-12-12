@@ -49,6 +49,13 @@ those). You can carry on working while it renders, and stop it at any time.
 
 ![The sample rocket, rendered in the page](pictures/render.png)
 
+## Install it as an app
+
+In Chrome or Edge, TarazedCad can be installed as an app of its own: **Help > Install TarazedCad...**, or the
+**Install as an app** button on the Welcome dialog. It then has its own window and icon, and a double click on a
+design file (.apx) opens it. On an iPhone or iPad: Share, then Add to Home Screen. It is still the same page: it
+needs the internet to start.
+
 ## Not in the browser yet
 
 - **Rendered animations** (turntables and the like): the desktop version makes them; in a page one picture already takes minutes.
