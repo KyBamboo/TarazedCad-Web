@@ -265,10 +265,16 @@ window.addEventListener('focus', () => worker.postMessage({ type: 'focus', on: t
 // storage for this site, whose handle is written through exactly as a picked file's is.
 // Both test pickers also keep what they were asked (window.tarazedPickers), and the "open" one then gives up as a
 // person pressing Cancel does.)
+// They also put each question to the browser's REAL picker first and keep its verdict: a real picker checks what
+// it is asked before it shows anything, and answers TypeError when it will not take the options at all (as Chrome
+// does for a file ending with "_" in it), SecurityError when the options are fine and only the visitor's click is
+// missing, which is what a test gets. `refused` is the TypeError's text, or '' when the options were taken.
 if (params.get('picker') === 'opfs') {
     const asked = window.tarazedPickers = [];
-    window.showSaveFilePicker = async o => { asked.push({ save: true, options: o }); return (await navigator.storage.getDirectory()).getFileHandle('picked-' + (o.suggestedName || 'file'), { create: true }); };
-    window.showOpenFilePicker = async o => { asked.push({ save: false, options: o }); throw new DOMException('cancelled by the test', 'AbortError'); };
+    const realSave = window.showSaveFilePicker && window.showSaveFilePicker.bind(window), realOpen = window.showOpenFilePicker && window.showOpenFilePicker.bind(window);
+    const verdict = async (real, o) => { if (!real) return ''; try { await real(o); return ''; } catch (e) { return e.name === 'TypeError' ? String(e.message) : ''; } };
+    window.showSaveFilePicker = async o => { asked.push({ save: true, options: o, refused: await verdict(realSave, o) }); return (await navigator.storage.getDirectory()).getFileHandle('picked-' + (o.suggestedName || 'file'), { create: true }); };
+    window.showOpenFilePicker = async o => { asked.push({ save: false, options: o, refused: await verdict(realOpen, o) }); throw new DOMException('cancelled by the test', 'AbortError'); };
 }
 const handles = new Map();                           // the files the browser has given a handle to, by token
 let tokens = 0, unsaved = false;
@@ -285,11 +291,28 @@ const KINDS = {
     apx: 'application/x-tarazedcad', apxs: 'application/x-tarazedcad-script', kicad_pcb: 'application/x-kicad-pcb'
 };
 const kindOf = name => { const e = (/\.([^.]+)$/.exec(name) || [, ''])[1].toLowerCase(); return KINDS[e] || 'application/x-' + (e.replace(/[^a-z0-9]+/g, '-') || 'file'); };
+// A picker takes a file ending only if it is a dot followed by letters, digits, "+" or "." (at most 16 characters):
+// asked for ".kicad_pcb" (the "_"), Chrome refuses the WHOLE question with a TypeError and no picker opens at all,
+// which made Open, Insert File and Insert KiCad Board do nothing. Such an ending is left out of the list (a kind
+// left with no ending goes too); the picker's own "All files" entry, which is always there, still shows those
+// files. `pickerOptions` leaves `types` out altogether when nothing is left to list.
+const pickable = ending => /^\.[A-Za-z0-9+.]{1,15}$/.test(ending);
 const types = lines => lines.split('\n').map(l => l.split('|')).filter(t => t[1]).map(t => {
     const accept = {};
-    for (const ending of t[1].split(',').map(x => x.trim()).filter(x => x)) (accept[kindOf(ending)] ||= []).push(ending);
+    for (const ending of t[1].split(',').map(x => x.trim()).filter(pickable)) (accept[kindOf(ending)] ||= []).push(ending);
     return { description: t[0], accept };
-});
+}).filter(t => Object.keys(t.accept).length > 0);
+const pickerOptions = (lines, more) => { const list = types(lines); return list.length ? { ...more, types: list } : { ...more }; };
+// The plain file input, for the browsers without a picker and for when the picker itself fails.
+function pickWithInput(m) {
+    const input = document.createElement('input');
+    input.type = 'file'; input.hidden = true;
+    input.accept = m.types.split('\n').map(l => l.split('|')[1] || '').filter(x => x).join(',');
+    input.addEventListener('change', async () => { const file = input.files[0]; input.remove(); if (file) picked(m.id, file.name, 0, await file.arrayBuffer()); else picked(m.id, '', 0); });
+    input.addEventListener('cancel', () => { input.remove(); picked(m.id, '', 0); });
+    document.body.appendChild(input);
+    input.click();
+}
 const keep = handle => { handles.set(++tokens, handle); return tokens; };
 const picked = (id, name, token, data) => worker.postMessage({ type: 'picked', id, name, token, data }, data ? [data] : []);
 
@@ -344,25 +367,22 @@ async function pick(m) {
             // No "save as" in this browser: the file will be a download under the design's name. Only the kind
             // of file is asked, where there is a choice (Export: STEP, STL, OBJ, 3MF, DXF).
             if (!handlePickers) return picked(m.id, await withFormat(m.name || 'design.apx', m.title, m.types), 0);
-            const handle = await window.showSaveFilePicker({ suggestedName: m.name || undefined, types: types(m.types) });
+            const handle = await window.showSaveFilePicker(pickerOptions(m.types, { suggestedName: m.name || undefined }));
             return picked(m.id, handle.name, keep(handle));
         }
         if (handlePickers) {
-            const [handle] = await window.showOpenFilePicker({ types: types(m.types) });
+            const [handle] = await window.showOpenFilePicker(pickerOptions(m.types));
             const file = await handle.getFile();
             return picked(m.id, file.name, keep(handle), await file.arrayBuffer());
         }
-        // The plain file input: made for this one question, and gone with its answer.
-        const input = document.createElement('input');
-        input.type = 'file'; input.hidden = true;
-        input.accept = m.types.split('\n').map(l => l.split('|')[1] || '').filter(x => x).join(',');
-        input.addEventListener('change', async () => { const file = input.files[0]; input.remove(); if (file) picked(m.id, file.name, 0, await file.arrayBuffer()); else picked(m.id, '', 0); });
-        input.addEventListener('cancel', () => { input.remove(); picked(m.id, '', 0); });
-        document.body.appendChild(input);
-        input.click();
+        pickWithInput(m);
     } catch (e) {
-        // Given up (AbortError), or the browser would not show a picker now (it wants a click or key just before).
-        if (e.name !== 'AbortError') console.warn('TarazedCad: no file picker: ' + e);
+        // Given up (AbortError): nothing was picked. The picker would not take the question at all (TypeError: it
+        // should not happen now that the endings are checked, but a browser may have rules of its own): the plain
+        // file input still opens a file, so the command does not just do nothing. Anything else (the browser wants
+        // a click or key just before): nothing was picked, and the console says why.
+        if (e.name === 'TypeError' && !m.save) { console.warn('TarazedCad: the file picker refused the question (' + e.message + '); using the plain one'); try { return pickWithInput(m); } catch { } }
+        else if (e.name !== 'AbortError') console.warn('TarazedCad: no file picker: ' + e);
         picked(m.id, '', 0);
     }
 }
