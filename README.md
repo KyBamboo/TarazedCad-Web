@@ -33,7 +33,18 @@ They are all under **File > Open Sample**, and on the Welcome dialog.
 | ![Boat](pictures/boat.png)<br>**Boat** | ![Flashlight](pictures/flashlight.png)<br>**Flashlight**, taken apart | ![Vise](pictures/vise.png)<br>**Vise**, with a jaw that slides |
 | ![Pillow block](pictures/pillow_block.png)<br>**Pillow block**, a bearing housing | ![Flange](pictures/flange.png)<br>**Flange**, in three sizes | ![Board case](pictures/board_case.png)<br>**Board case**, built round a circuit board |
 
-The Welcome dialog lists them all:
+Sheet metal: parts folded from one sheet, each with the flat blank to cut it from and its bend lines. Three of the
+samples are lessons in one thing, two folded parts that turn on screws; the tool tray shows the other tools (a sheet
+from its side view, a bend along a line, hems, and cuts made while the part lies unfolded). Every step is explained
+in the sample's script.
+
+| | | |
+|---|---|---|
+| ![Bracket](pictures/bracket.png)<br>**Bracket**, and its flat pattern | ![Swing arm](pictures/swing_arm.png)<br>**Swing arm**, on one screw | ![Tilting stand](pictures/tilt_stand.png)<br>**Tilting stand**, on two screws |
+| ![The stand leaned back](pictures/tilt_stand_back.png)<br>The stand, leaned back to its limit | ![Hinged box](pictures/hinged_box.png)<br>**Hinged box**, a tray and a lid | ![The box taken apart](pictures/hinged_box_apart.png)<br>The box, taken apart |
+| ![Tool tray](pictures/sheet_tray.png)<br>**Tool tray**, drawn from its side view, hemmed, its slots cut flat | | |
+
+The Welcome dialog starts you from one: the rocket and the airplane on its front, all of them behind **More examples**:
 
 ![The Welcome dialog](pictures/welcome.png)
 
