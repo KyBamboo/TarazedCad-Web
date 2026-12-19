@@ -10,6 +10,9 @@ Tarazed is a star in the Eagle, beside Altair, bright enough to see with the nak
 
 Nothing to install and no account: the whole program runs in the page, and your designs stay on your computer.
 
+This repository is the compiled site. The source code is at
+[github.com/KyBamboo/TarazedCad](https://github.com/KyBamboo/TarazedCad).
+
 ![TarazedCad in a browser, with the sample rocket](pictures/page.png)
 
 ## What you can do
@@ -72,9 +75,13 @@ needs the internet to start.
 - **Rendered animations** (turntables and the like): the desktop version makes them; in a page one picture already takes minutes.
 - **Add-ons.**
 
-## Desktop version
+## Desktop version and source code
 
-A Windows version with the same interface is coming, together with the source code.
+TarazedCad also runs as a desktop program on Windows and Linux, built from its source code. The Windows program is
+on the [Releases page](https://github.com/KyBamboo/TarazedCad/releases) ([Code signing policy](https://github.com/KyBamboo/TarazedCad/blob/main/CODE_SIGNING.md)).
+
+**This repository is the compiled site**: the files a browser loads from tarazedcad.com, with nothing in it to
+build. **The source code is at [github.com/KyBamboo/TarazedCad](https://github.com/KyBamboo/TarazedCad).**
 
 ## Licence
 
