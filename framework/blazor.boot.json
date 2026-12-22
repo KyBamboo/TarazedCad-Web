@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "TarazedCad.Web.dll",
   "resources": {
-    "hash": "sha256-GTyA7haemqjY3SAmvI2e9jXs36k7kIT/Q7ko6OLVAE8=",
+    "hash": "sha256-ERw2vfK4nVaIoIbXFyAoT8ex69A7pudpdVdU9H5/rVA=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-4z/PMWzRYLxvbE/axwEtMm/yIUQusEFhhGvjJ4V4a10="
     },
@@ -9,10 +9,10 @@
       "dotnet.runtime.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-wfHQvSRDCX5JZbV8A2+b3vLRSmvE1srg6QhEfVoL2hM="
+      "dotnet.native.wasm": "sha256-wPV5RWmHryMHUN5uDswthc/2vyjEmipy0NM2cLi8bhk="
     },
     "assembly": {
-      "FlowLab.wasm": "sha256-wjl6NgdzPsDmCTrT6qoXbGyXhBqSLLv4Loos5m58wG0=",
+      "FlowLab.wasm": "sha256-AfwnmqznA0HlONbWCGJ0CuzwShnYLiLzMmcBm6pFExc=",
       "Microsoft.Win32.Primitives.wasm": "sha256-2HLvkj8I2OeEY/5RUvc/I2Py32EY2qx0ApK1doOSxfI=",
       "System.Collections.Concurrent.wasm": "sha256-NzvVLYh2+Ffc/5KtaPfsi74PxmUYhWpEvapgqJ9AZeY=",
       "System.Collections.wasm": "sha256-ej/siseRk0a46R6oKKRiAnj/8SN9BQ8+h/O0tT10x4I=",
@@ -42,17 +42,17 @@
       "System.Threading.Tasks.Parallel.wasm": "sha256-ZTL+2W/NDTxagQqIVtSYUjoD81PaiBQxTsDY510tpFU=",
       "System.Threading.Thread.wasm": "sha256-YcpU6AT1rdExpY5XHSF3Ji0fMFXtp2o0CxCQsaGUNH0=",
       "System.Xml.ReaderWriter.wasm": "sha256-mg/RuhudTcIfyCuEffsxF1wGHhMx3LZH1zLoy4ko7vE=",
-      "TarazedCad.Core.wasm": "sha256-FvylUj/0b/Ort6OxMGUVbO2DPKduHbqbrTRng/P2IPc=",
-      "TarazedCad.Foundation.wasm": "sha256-d1GAnK4NbEETaOPksJW44ME83p/C3zSJRq4bI6E4iVY=",
-      "TarazedCad.Kernel.Brep.wasm": "sha256-+hjWaSIT88SekrBj7wH9lamOuGAt3qZk8BmKJGZRnqQ=",
-      "TarazedCad.Kernel.wasm": "sha256-/VatFYer0md982IQQZ1VnKYS8tKLQ1FT+UnxtXWfr38=",
-      "TarazedCad.Kernel.Mesh.wasm": "sha256-H2nCfPU7Gq5xvSUP0O2lUBh1FPXyBTtr80HepnpcbBg=",
-      "TarazedCad.Platform.wasm": "sha256-d3dV/vLIULjPPCYVR00G1UcxUt4AsTjHLx2QeERJ3X0=",
-      "TarazedCad.Render.wasm": "sha256-ynTAJxwdccJc3iCJSIl4kiqkoGymwWRPKEjdgDY/dZo=",
-      "TarazedCad.Sketch.wasm": "sha256-Hg3ha3n7sO4shZYVJnxgHFc9ptqr3fEnTjBNwF2DY5c=",
-      "TarazedCad.Step.wasm": "sha256-qvJY9gVj3DffiYFgmtnyi0CFZ2eEOQVZh4DVVMTxSRU=",
-      "TarazedCad.UI.wasm": "sha256-/qfaSX1nKzFAWN59fqXVa2GhL00WnY2XddNAr3vSdzI=",
-      "TarazedCad.Web.wasm": "sha256-kOcF8pHBEgZkydoWoooMQ8rR8BJROtbcdhK/oZtMJl4="
+      "TarazedCad.Core.wasm": "sha256-b94Hf4XW7iB4CVKebFRIfEECF/zzZgLbpsT65PG0Ga0=",
+      "TarazedCad.Foundation.wasm": "sha256-hHqBssp6Zr7k/kWBgLh41g5AFJ0jyIhlapmrzz6X4Q0=",
+      "TarazedCad.Kernel.Brep.wasm": "sha256-23nOoDjHuS8Wk0JQKdjP0XpkjqdLqJa1e5086JcZe2M=",
+      "TarazedCad.Kernel.wasm": "sha256-F/GizVc1742rl8kEhNkd7xsgUZ670P0bsvAZ+bW6SSc=",
+      "TarazedCad.Kernel.Mesh.wasm": "sha256-0yk3kSpYwdzDSOgQN8/MwZIthQSh9zLjqZYp1lKABKQ=",
+      "TarazedCad.Platform.wasm": "sha256-/pVvornWEvrL+Iel9zfdhZ2kMidl74nFBpSecFQQZHc=",
+      "TarazedCad.Render.wasm": "sha256-+lmTwHOKuQBhK+10fcmOBYQlm+QRmyMOFD7WHNgqnDU=",
+      "TarazedCad.Sketch.wasm": "sha256-q09r0NWsVu+uAg9gttav0jPaa8AUP8Zo6jTz9bWDAro=",
+      "TarazedCad.Step.wasm": "sha256-k5Wvg1lNgCzzVYekv9YqeA1I8CENBH5Xi1i+p/oBGyw=",
+      "TarazedCad.UI.wasm": "sha256-jGCK/asuS9WCxl1v5PKukW5jrYGj3XKvD2aTYtvy084=",
+      "TarazedCad.Web.wasm": "sha256-Fgwh+Udothlr4AADqyrT7Ebrry1o6ZkC0GpufUg0q+M="
     },
     "vfs": {
       "runtimeconfig.bin": {
