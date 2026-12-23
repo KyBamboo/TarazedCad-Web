@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "TarazedCad.Web.dll",
   "resources": {
-    "hash": "sha256-Xh1CRGJRWLTdfEbe9VuIsPSANoOBNPnKT5o+5DIEXmY=",
+    "hash": "sha256-Dk68Iys4FyMa6RZOWKsxrT/RGe0YD+sG8CRfPjGLoh8=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-4z/PMWzRYLxvbE/axwEtMm/yIUQusEFhhGvjJ4V4a10="
     },
@@ -9,10 +9,10 @@
       "dotnet.runtime.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-NOASPltp9y6NZQJDXD77ui0Xul71tyE0huESmR2nlE4="
+      "dotnet.native.wasm": "sha256-wY4rGl7PIJB+wVarKZTrv+ncPds2siXYRAwJrFZRxiU="
     },
     "assembly": {
-      "FlowLab.wasm": "sha256-8V3bifwXhxnnCPIIMT1GZJW5m7nyb8t0X6+GGEAvOoo=",
+      "FlowLab.wasm": "sha256-UpTV8iChcx4mpQClkc8evNrg0zNjxEu7gigAdZd+WkU=",
       "Microsoft.Win32.Primitives.wasm": "sha256-2HLvkj8I2OeEY/5RUvc/I2Py32EY2qx0ApK1doOSxfI=",
       "System.Collections.Concurrent.wasm": "sha256-NzvVLYh2+Ffc/5KtaPfsi74PxmUYhWpEvapgqJ9AZeY=",
       "System.Collections.wasm": "sha256-ej/siseRk0a46R6oKKRiAnj/8SN9BQ8+h/O0tT10x4I=",
@@ -29,7 +29,7 @@
       "System.Private.CoreLib.wasm": "sha256-dByu293TjO22iFTB1AgU+uOOh2qaTKeBDzno7GvPLo4=",
       "System.Private.Uri.wasm": "sha256-MBxhbinx+J25q7TTkdcZTTmYOlrPhpCNRif/Xk2FA6U=",
       "System.Private.Xml.wasm": "sha256-arjHHB25tPerfsyUDEB44ELJWB5AOvIS4XDxDbBsrjA=",
-      "System.Runtime.wasm": "sha256-tmDQ//ualSygZoLQYigsgvcImG1bCaotlzKPsTwHP54=",
+      "System.Runtime.wasm": "sha256-c91+NBrYmqdiS1YAX8Xst2GWq0mSXQbQe7YnDpnm3DI=",
       "System.Runtime.InteropServices.wasm": "sha256-wTlEJA+0NkjWRAMp7X7thFVzfUxC3gO40exqCmwDxVk=",
       "System.Runtime.InteropServices.JavaScript.wasm": "sha256-m+oRPSoUP8Z10UC5+qdboFYDmPxGogrvWVGl/c1IOSk=",
       "System.Runtime.Intrinsics.wasm": "sha256-EqT05FxeWmg5bGSjhsOOAnPC8x3vL8yt7/UpkQgxmyI=",
@@ -42,17 +42,17 @@
       "System.Threading.Tasks.Parallel.wasm": "sha256-ZTL+2W/NDTxagQqIVtSYUjoD81PaiBQxTsDY510tpFU=",
       "System.Threading.Thread.wasm": "sha256-YcpU6AT1rdExpY5XHSF3Ji0fMFXtp2o0CxCQsaGUNH0=",
       "System.Xml.ReaderWriter.wasm": "sha256-mg/RuhudTcIfyCuEffsxF1wGHhMx3LZH1zLoy4ko7vE=",
-      "TarazedCad.Core.wasm": "sha256-0pCfeH+Mu93VMnOWX8JgKSIGhzNm9xpbRnsujiUeiRI=",
-      "TarazedCad.Foundation.wasm": "sha256-WkDyPZk+yfAlorovJXIAjm0XZ5cDfAAuuF/CVs2g00U=",
-      "TarazedCad.Kernel.Brep.wasm": "sha256-+fh9gVk42u+0dckr7gCgD6/HazbpHY94/JFSXqDbkRE=",
-      "TarazedCad.Kernel.wasm": "sha256-kFKDDKNnk2cnX9b3TIzLG9aV3MW0Ta/d16F6a6/enTc=",
-      "TarazedCad.Kernel.Mesh.wasm": "sha256-pCrk4ED5MEVhdrNVFbMMm4YUSNij9u7+7J86ZrFhKAM=",
-      "TarazedCad.Platform.wasm": "sha256-MC+5Nm60VPdXiFuNy4bN3FBX7M02aaWEya/oLDYo0pw=",
-      "TarazedCad.Render.wasm": "sha256-YkjR2Uz7QR+J1A/6Ujsz6itAV8XD20VgCTFNskosdQE=",
-      "TarazedCad.Sketch.wasm": "sha256-6E9/HROHS/hatElenaniuwnwaPkzKMch+MULfslWjTo=",
-      "TarazedCad.Step.wasm": "sha256-a5gPauFyFbLM8/annJ253jfofFaSDR0HNnPmc5JB90Y=",
-      "TarazedCad.UI.wasm": "sha256-ocbs+CJzHfyEGjAOAvYaY/HZnas8YsWB8lmqEpD6uA4=",
-      "TarazedCad.Web.wasm": "sha256-bejcc6ETJMRVFizBmhHS5QoAhm0brMIPgXV0HS6xpes="
+      "TarazedCad.Core.wasm": "sha256-4hZ3zI9e2tI/k5l3FHZwe1ZLIbqTPCfUtI3g1lb+WJQ=",
+      "TarazedCad.Foundation.wasm": "sha256-V1hIeRkTrUHiVA7N8CwZFrUKBJIHHzu4XUUSp7MfEfo=",
+      "TarazedCad.Kernel.Brep.wasm": "sha256-wB6nvhvM3GP8LhvZ2YLl2jENX2dbavKSCKkVoLPcvy8=",
+      "TarazedCad.Kernel.wasm": "sha256-NYn7vXhuZaw8ivsWdn3poUUNh2w8Cek4erWswZZ0Mhk=",
+      "TarazedCad.Kernel.Mesh.wasm": "sha256-aamofMDVutRbKZH1Rtzcf1gJYi0Z9i0ptnrlJvW6CPg=",
+      "TarazedCad.Platform.wasm": "sha256-T35ExOGFMnSCnJ+FbmkJ7UFquSjk6IC4nfojAcg1zBk=",
+      "TarazedCad.Render.wasm": "sha256-FZiZ2p1AqpIW/xweMIBoWBDaNpH0G8rcCw5T4Jb0RnU=",
+      "TarazedCad.Sketch.wasm": "sha256-mHwjVM3M66ftXdDfNBYx7swfPiqnAnvYwi8b/K4T1a8=",
+      "TarazedCad.Step.wasm": "sha256-IyOuwxup210b6pTz2jqHQDh6yKlNXHYTRFD8RlXdhmg=",
+      "TarazedCad.UI.wasm": "sha256-qfCdsn+sqrkgtrjf2XvKujjMR11zojgvq6TSJyn2Gis=",
+      "TarazedCad.Web.wasm": "sha256-151MKqzvJE0ur/KiJEl5PCSMtKIT7JMlHaDuFWjPmy0="
     },
     "vfs": {
       "runtimeconfig.bin": {
