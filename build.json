@@ -1,10 +1,10 @@
 {
-"build": "f769662cd09f",
+"build": "86db089d8787",
 "framework": "framework",
 "packed": [
 "dotnet.native.wasm"
 ],
-"total": 25288343,
+"total": 25373172,
 "sizes": {
 "FlowLab.wasm": 200981,
 "Microsoft.Win32.Primitives.wasm": 4885,
@@ -36,22 +36,22 @@
 "System.Threading.wasm": 11541,
 "System.Xml.ReaderWriter.wasm": 4885,
 "System.wasm": 4885,
-"TarazedCad.Core.wasm": 2177305,
-"TarazedCad.Foundation.wasm": 678677,
-"TarazedCad.Kernel.Brep.wasm": 1366805,
+"TarazedCad.Core.wasm": 2218265,
+"TarazedCad.Foundation.wasm": 679189,
+"TarazedCad.Kernel.Brep.wasm": 1367317,
 "TarazedCad.Kernel.Mesh.wasm": 200981,
 "TarazedCad.Kernel.wasm": 42261,
 "TarazedCad.Platform.wasm": 261909,
 "TarazedCad.Render.wasm": 267541,
 "TarazedCad.Sketch.wasm": 231701,
 "TarazedCad.Step.wasm": 171797,
-"TarazedCad.UI.wasm": 1131797,
-"TarazedCad.Web.wasm": 2903833,
+"TarazedCad.UI.wasm": 1135893,
+"TarazedCad.Web.wasm": 2884377,
 "blazor.boot.json": 4448,
 "dotnet.js": 35871,
 "dotnet.js.map": 49829,
 "dotnet.native.js": 149683,
-"dotnet.native.wasm": 11554877,
+"dotnet.native.wasm": 11613082,
 "dotnet.runtime.js": 223202,
 "dotnet.runtime.js.map": 318294
 }
