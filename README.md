@@ -25,6 +25,7 @@ This repository is the compiled site. The source code is at
 - **Make drawings.** Views, sections and dimensions on a sheet, saved as PDF or DXF.
 - **Make a picture.** A photo-like render of your design, made in the page and saved as a PNG.
 - **Bring files in and out.** Bring in STEP, STL, OBJ, glTF and DXF; save STEP, STL, OBJ and 3MF, and TarazedCad's own .apx designs.
+- **Design circuit boards.** Schematics, boards, a router, a rule check and Gerber files, on real KiCad files: [tarazedcad.com/pcb](https://tarazedcad.com/pcb/).
 - **Keep your work yours.** Files are read and written on your own computer; nothing is uploaded.
 
 ## Samples

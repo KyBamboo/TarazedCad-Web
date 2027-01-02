@@ -353,6 +353,8 @@ export function makeGpu(gl, canvas, thinLines = false) {
         setDepthWrite: on => gl.depthMask(on),
         // Straight (not premultiplied) alpha.
         setBlend(on) { if (on) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); },
+        // Laid over what is there as ink is: multiplied by it.
+        setBlendInk() { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ZERO, gl.SRC_COLOR, gl.ZERO, gl.ONE); },
         setCull(on) { if (on) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE); },
         setPolygonOffset(on, factor, units) { if (on) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(factor, units); } else gl.disable(gl.POLYGON_OFFSET_FILL); },
         resetState() {

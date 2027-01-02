@@ -2,7 +2,8 @@
 // worker (transferControlToOffscreen); every pointer, finger, wheel, key and size change is sent on to it; the
 // cursor and the title are set as the worker asks. The card in the middle (index.html's shell) says what is
 // happening until the first frame is drawn, and what went wrong if the program stops. With ?sample=fillets
-// another sample is built; with ?test=1 the page reports to the server it came from (see the end of this file).
+// another sample is built; with ?workspace=pcb the program opens in that workspace (what tarazedcad.com/pcb/ leads
+// to), without the Welcome dialog: the visitor came for it; with ?test=1 the page reports to the server it came from (see the end of this file).
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
 // The shell of index.html (or, under a page that has none, its bare bones: a line of text).
@@ -81,7 +82,7 @@ worker.onmessage = e => {
     // fonts and meshes the program had there are gone with them; it does not rebuild them: it saves the design
     // for recovery and asks for a reload.
     else if (m.type === 'lost') { stopped = true; shell.fail('The browser took the graphics away from this page (it does that when its graphics restart or memory runs short), and TarazedCad cannot go on drawing.' + recoveryLine(m.saved), '', true); report({ lost: true, saved: m.saved }); }
-    else if (m.type === 'ready') { ready = m; shell.done(); smallScreen(); storageSaid(); if (params.has('test')) test(); }
+    else if (m.type === 'ready') { ready = m; shell.done(); if (!m.fits) smallScreen(); storageSaid(); if (params.has('test')) test(); }
     else if (m.type === 'cursor') canvas.style.cursor = m.css;
     else if (m.type === 'title') document.title = m.text;
     else if (m.type === 'keyboard') { typing = m.on; typeHere(typing); }
@@ -91,6 +92,8 @@ worker.onmessage = e => {
     else if (m.type === 'opening') opening(m);
     else if (m.type === 'deliver') deliver(m);
     else if (m.type === 'link') openLink(m.url);
+    else if (m.type === 'show') showFile(m);
+    else if (m.type === 'folder') askFolder(m);
     else if (m.type === 'install') install();
     else if (m.type === 'dirty') unsaved = m.dirty;
     else if (m.type === 'pixels') { const done = waiting.get(m.name); waiting.delete(m.name); if (done) done(m); }
@@ -98,7 +101,7 @@ worker.onmessage = e => {
 };
 
 const offscreen = canvas.transferControlToOffscreen();
-worker.postMessage({ type: 'start', canvas: offscreen, ...size(), build, source: shell.source || '', sample: params.get('sample') || 'rocket', welcome: !params.has('test') || params.has('welcome'), coarse: matchMedia('(pointer: coarse)').matches, thinLines: params.get('lines') === 'thin', patience: params.has('patience') ? +params.get('patience') : undefined }, [offscreen]);
+worker.postMessage({ type: 'start', canvas: offscreen, ...size(), build, source: shell.source || '', sample: params.get('sample') || 'rocket', workspace: params.get('workspace') || '', welcome: !params.has('test') || params.has('welcome'), coarse: matchMedia('(pointer: coarse)').matches, folders: 'showDirectoryPicker' in window && params.get('picker') !== '0', thinLines: params.get('lines') === 'thin', patience: params.has('patience') ? +params.get('patience') : undefined }, [offscreen]);
 new ResizeObserver(() => worker.postMessage({ type: 'resize', ...size() })).observe(canvas);
 
 // The mouse. Every move is sent (the interface lights up what the pointer is over), with how far it moved.
@@ -319,23 +322,23 @@ const pickerOptions = (lines, more) => { const list = types(lines); return list.
 // The plain file input, for the browsers without a picker and for when the picker itself fails.
 function pickWithInput(m) {
     const input = document.createElement('input');
-    input.type = 'file'; input.hidden = true;
+    input.type = 'file'; input.hidden = true; input.multiple = !!m.several;
     input.accept = m.types.split('\n').map(l => l.split('|')[1] || '').filter(x => x).join(',');
-    input.addEventListener('change', async () => { const file = input.files[0]; input.remove(); if (file) picked(m.id, file.name, 0, await file.arrayBuffer()); else picked(m.id, '', 0); });
-    input.addEventListener('cancel', () => { input.remove(); picked(m.id, '', 0); });
+    input.addEventListener('change', async () => { const files = [...input.files]; input.remove(); picked(m.id, await Promise.all(files.map(async f => ({ name: f.name, token: 0, data: await f.arrayBuffer() })))); });
+    input.addEventListener('cancel', () => { input.remove(); picked(m.id, []); });
     document.body.appendChild(input);
     input.click();
 }
 const keep = handle => { handles.set(++tokens, handle); return tokens; };
-const picked = (id, name, token, data) => worker.postMessage({ type: 'picked', id, name, token, data }, data ? [data] : []);
+const picked = (id, files) => worker.postMessage({ type: 'picked', id, files }, files.filter(f => f.data).map(f => f.data));
 
 // Which kind of file, asked on a card of the page's own with a button for each kind. Answers with the name under
 // that kind's extension, or '' if the visitor gives up (Cancel, or Escape).
 // A web address the program wants opened (the Welcome dialog's "Buy me a coffee"). The click that asked for it was
 // forwarded to the worker and has come back, so the browser may no longer count this as the visitor's own doing and
 // refuse the new tab; then the address is shown as a link for the visitor to press. Only http(s) addresses.
-function openLink(url) {
-    if (!/^https?:\/\//i.test(url)) return;
+function openLink(url, name) {
+    if (!/^(https?:\/\/|blob:)/i.test(url)) return;
     let tab = null;
     try { tab = window.open(url, '_blank'); } catch { }
     if (tab) { try { tab.opener = null; } catch { } return; }
@@ -343,12 +346,31 @@ function openLink(url) {
     const gone = () => { window.removeEventListener('keydown', escape, true); card.remove(); canvas.focus(); };
     const escape = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); gone(); } };
     card.id = 'format'; card.setAttribute('role', 'dialog');
-    a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = url; a.onclick = () => setTimeout(gone, 0);
+    a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = name || url; a.onclick = () => setTimeout(gone, 0);
     no.type = 'button'; no.className = 'quiet'; no.textContent = 'Close'; no.onclick = gone;
-    card.append('Open this page: ', a, ' ', no);
+    card.append(name ? 'Open ' : 'Open this page: ', a, ' ', no);
     window.addEventListener('keydown', escape, true);
     document.body.appendChild(card);
     a.focus();
+}
+
+// A file shown in a tab of its own (a datasheet out of the parts folder).
+function showFile(m) {
+    const url = URL.createObjectURL(new Blob([m.data], { type: kindOf(m.name) }));
+    shownFiles.push({ name: m.name, bytes: m.data.byteLength });
+    openLink(url, m.name);
+    setTimeout(() => URL.revokeObjectURL(url), 600000);
+}
+const shownFiles = [];                               // for the tests
+
+// The parts folder (worker.js, "folder"): only the page may show the browser's picker for one, and ask the user to
+// let the program into the folder of last time again. Both need a click just before.
+async function askFolder(m) {
+    const say = said => worker.postMessage({ type: 'folder', id: m.id, ...said });
+    try {
+        if (m.what === 'allow') say({ allowed: await m.handle.requestPermission({ mode: 'readwrite' }) === 'granted' });
+        else say({ handle: await window.showDirectoryPicker({ id: 'parts', mode: 'readwrite' }) });
+    } catch (e) { say(e.name === 'AbortError' ? {} : { trouble: String(e.message || e) }); }
 }
 
 function withFormat(name, title, lines) {
@@ -379,14 +401,17 @@ async function pick(m) {
         if (m.save) {
             // No "save as" in this browser: the file will be a download under the design's name. Only the kind
             // of file is asked, where there is a choice (Export: STEP, STL, OBJ, 3MF, DXF).
-            if (!handlePickers) return picked(m.id, await withFormat(m.name || 'design.apx', m.title, m.types), 0);
+            if (!handlePickers) { const name = await withFormat(m.name || 'design.apx', m.title, m.types); return picked(m.id, name ? [{ name, token: 0 }] : []); }
             const handle = await window.showSaveFilePicker(pickerOptions(m.types, { suggestedName: m.name || undefined }));
-            return picked(m.id, handle.name, keep(handle));
+            return picked(m.id, [{ name: handle.name, token: keep(handle) }]);
         }
         if (handlePickers) {
-            const [handle] = await window.showOpenFilePicker(pickerOptions(m.types));
-            const file = await handle.getFile();
-            return picked(m.id, file.name, keep(handle), await file.arrayBuffer());
+            const files = [];
+            for (const handle of await window.showOpenFilePicker(pickerOptions(m.types, m.several ? { multiple: true } : undefined))) {
+                const file = await handle.getFile();
+                files.push({ name: file.name, token: keep(handle), data: await file.arrayBuffer() });
+            }
+            return picked(m.id, files);
         }
         pickWithInput(m);
     } catch (e) {
@@ -396,7 +421,7 @@ async function pick(m) {
         // a click or key just before): nothing was picked, and the console says why.
         if (e.name === 'TypeError' && !m.save) { console.warn('TarazedCad: the file picker refused the question (' + e.message + '); using the plain one'); try { return pickWithInput(m); } catch { } }
         else if (e.name !== 'AbortError') console.warn('TarazedCad: no file picker: ' + e);
-        picked(m.id, '', 0);
+        picked(m.id, []);
     }
 }
 
@@ -468,6 +493,8 @@ window.addEventListener('drop', async e => {
     if (files.length) worker.postMessage({ type: 'drop', files }, files.map(f => f.data));
 });
 // Leaving the page with unsaved work: the browser asks first, in its own words.
+// Put away (another tab, another program): the browser may end the page there, on a phone above all.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') worker.postMessage({ type: 'away' }); });
 window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------------------------------------------------------------- installed as an app
@@ -569,4 +596,4 @@ if (params.has('test')) {
     try { early = sessionStorage.getItem('tarazedcad.test.launch'); sessionStorage.removeItem('tarazedcad.test.launch'); } catch { }
     if (early) launch(early).then(() => { window.tarazedLaunchedWhile = ready ? 'running' : 'loading'; });
 }
-window.tarazedTest = { readback, ask, state: () => ready, delivered: () => delivered, unsaved: () => unsaved, drop, stored, clipboard: () => clipboardSaid, storage: () => keepState, launch, launchNext, installing: () => installState };
+window.tarazedTest = { readback, ask, state: () => ready, delivered: () => delivered, shownFiles: () => shownFiles, unsaved: () => unsaved, drop, stored, clipboard: () => clipboardSaid, storage: () => keepState, launch, launchNext, installing: () => installState };

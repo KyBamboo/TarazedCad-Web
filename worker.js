@@ -3,7 +3,7 @@
 // WebGL2. The page sends the canvas (an OffscreenCanvas), its size, and every input event; this sends back what
 // to show while loading, the cursor and the title the interface asks for, and when the first frame is drawn.
 //
-// Messages from the page:  {type:'start', canvas, width, height, ratio, sample, test}     (device pixels; ratio = device pixels in a CSS pixel)
+// Messages from the page:  {type:'start', canvas, width, height, ratio, sample, workspace, test}     (device pixels; ratio = device pixels in a CSS pixel)
 //                          {type:'resize', width, height, ratio}
 //                          {type:'pointer', kind, x, y, dx, dy, button, mods}   kind 0 down, 1 move, 2 up; CSS pixels from the canvas's top left
 //                          {type:'touch', kind, id, x, y}                       a finger: kind 0 down, 1 moved, 2 lifted, 3 taken away
@@ -11,8 +11,9 @@
 //                          {type:'key', down, code, mods, repeat}               code as KeyboardEvent.code
 //                          {type:'char', codePoint, mods}                       text typed
 //                          {type:'focus', on}
+//                          {type:'away'}                             the page is put away: what is open is kept now
 //                          {type:'stop'}                             stop after a fault the page saw
-//                          {type:'picked', id, name, token, data}    the picker's answer (name '' = given up; data: a file to open)
+//                          {type:'picked', id, files:[{name, token, data}]}   the picker's answer (none = given up; data: a file to open)
 //                          {type:'confirmed', id, yes}               the answer to a question
 //                          {type:'drop', files:[{name, data}]}       files dropped on the page
 //                          {type:'launch', name, token, data}        a file the installed app was started with (or handed while running)
@@ -25,9 +26,11 @@
 //                          {type:'deliver', token, name, data}       a saved file: write it through the handle, or download it
 //                          {type:'dirty', dirty}                     whether there is unsaved work
 //                          {type:'link', url}                        open this web address
+//                          {type:'show', name, data}                 show this file (a datasheet) in a tab of its own
+//                          {type:'folder', id, what, handle}         let the user choose a folder, or allow this one again
 //                          {type:'install'}                          show the browser's "install as an app?" question
 //                          {type:'status', text}
-//                          {type:'ready', timings:{runtime, build, firstFrame}, gl, built}
+//                          {type:'ready', timings:{runtime, build, firstFrame}, gl, built, fits}   fits: what is open is laid out for a small screen too
 //                          {type:'cursor', css}   {type:'title', text}
 //                          {type:'keyboard', on}                     a text field took or lost the keyboard
 //                          {type:'pixels', name, width, height, data}  (RGBA, rows bottom-up)
@@ -123,10 +126,12 @@ function handle(m) {
         case 'key': host.Key(m.down, m.code, m.mods, m.repeat); break;
         case 'char': host.Char(m.codePoint, m.mods); break;
         case 'focus': host.Focus(m.on); break;
+        case 'away': host.KeepScreens(); break;
         case 'paste': host.Paste(m.text); break;
         case 'storage': host.Storage(m.state, m.usage || 0, m.quota || 0); break;
         case 'readback': readbacks.push(m.name); requestFrame(); break;
-        case 'picked': if (m.data) incoming(m.name, m.data); host.Picked(m.id, m.name || '', m.token || 0); break;
+        case 'picked': for (const f of m.files) if (f.data) incoming(f.name, f.data); host.Picked(m.id, m.files.map(f => f.name).join('\n'), m.files.map(f => f.token || 0).join('\n')); break;
+        case 'folder': { const done = folderAsks.get(m.id); folderAsks.delete(m.id); if (done) done(m); break; }
         case 'drop': host.Dropped(m.files.map(f => incoming(f.name, f.data)).join('\n')); break;
         case 'launch': host.Launched(incoming(m.name, m.data), m.token || 0); break;
         case 'installable': host.Installable(m.state); break;
@@ -210,6 +215,96 @@ async function restoreKept() {
     for (const [below, h] of files) { const buffer = await (await h.getFile()).arrayBuffer(); host.Restore(below, give(buffer), buffer.byteLength); }
     return files.length;
 }
+
+// A folder of the user's own that they let the page into (the PCB workspace's parts folder): Chrome and Edge have a picker
+// for one, which only the page may show. The page sends its handle here, and everything in the folder is read and
+// written from here. The handle is remembered in the browser (IndexedDB: the one place that takes a handle), so the
+// folder is there again next time; the browser may first want a yes for it, which the page has to ask for as well.
+const folder = { dir: undefined, can: false };
+const folderAsks = new Map();
+let folderAsked = 0;
+const askPage = m => new Promise(done => { folderAsks.set(++folderAsked, done); postMessage({ ...m, type: 'folder', id: folderAsked }); });
+// One value in a store of its own: read it, or with a second argument put it there (null takes it out).
+const remembered = (...put) => new Promise((done, fail) => {
+    const open = indexedDB.open('tarazed-folders', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('handles');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+        const change = open.result.transaction('handles', put.length ? 'readwrite' : 'readonly'), all = change.objectStore('handles');
+        const asked = !put.length ? all.get('parts') : put[0] ? all.put(put[0], 'parts') : all.delete('parts');
+        change.oncomplete = () => { open.result.close(); done(asked.result); };
+        change.onerror = () => { open.result.close(); fail(change.error); };
+    };
+});
+async function folderPlace(path, create) {
+    let dir = folder.dir;
+    const parts = path.split('/');
+    for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create });
+    return [dir, parts.at(-1)];
+}
+const folders = {
+    folderCan: () => folder.can,
+    // The name of the one of last time, or ''.
+    async folderName() {
+        if (folder.dir === undefined) folder.dir = await remembered().catch(() => null) || null;
+        return folder.dir ? folder.dir.name : '';
+    },
+    async folderChoose() {
+        const said = await askPage({ what: 'choose' });
+        if (said.trouble) throw new Error(said.trouble);
+        if (!said.handle) return '';
+        folder.dir = said.handle;
+        await remembered(folder.dir).catch(e => console.warn('TarazedCad: the parts folder is not remembered: ' + e));
+        return folder.dir.name;
+    },
+    // Whether it may be used now. ask: the browser may put the question to the user.
+    async folderOpen(ask) {
+        if (!await folders.folderName()) return false;
+        const how = { mode: 'readwrite' };
+        if (!folder.dir.queryPermission || await folder.dir.queryPermission(how) === 'granted') return true;
+        return ask && !!(await askPage({ what: 'allow', handle: folder.dir })).allowed;
+    },
+    async folderForget() { folder.dir = null; await remembered(null).catch(() => { }); },
+    // Every file in it, a line each, five folders deep; what is hidden or another program's own is left out.
+    async folderList() {
+        const all = [];
+        const walk = async (dir, prefix, deep) => {
+            for await (const [name, h] of dir.entries()) {
+                if (name.startsWith('.') || /^(node_modules|__MACOSX)$|-backups$/.test(name)) continue;
+                if (h.kind !== 'directory') all.push(prefix + name);
+                else if (deep < 5) await walk(h, prefix + name + '/', deep + 1);
+            }
+        };
+        await walk(folder.dir, '', 0);
+        return all.join('\n');
+    },
+    // A file's bytes, put into the runtime's memory: "where,how many", or '' when there is no such file.
+    async folderRead(path) {
+        let file;
+        try { const [dir, name] = await folderPlace(path, false); file = await (await dir.getFileHandle(name)).getFile(); }
+        catch (e) { if (e.name === 'NotFoundError' || e.name === 'TypeMismatchError') return ''; throw e; }
+        const data = await file.arrayBuffer();
+        return give(data) + ',' + data.byteLength;
+    },
+    // A file of the site itself, given in the same way (KiCad's library, for the PCB workspace: WebFolders.cs).
+    async siteFile(path) {
+        const answer = await fetch(path + stamp);
+        if (!answer.ok) return '';
+        const data = await answer.arrayBuffer();
+        return give(data) + ',' + data.byteLength;
+    },
+    // (The bytes are a copy already: .NET hands an array over by value.)
+    async folderWrite(path, data) {
+        const [dir, name] = await folderPlace(path, true);
+        const out = await (await dir.getFileHandle(name, { create: true })).createWritable();
+        await out.write(data);
+        await out.close();
+    },
+    async folderRemove(path) {
+        try { const [dir, name] = await folderPlace(path, false); await dir.removeEntry(name); }
+        catch (e) { if (e.name !== 'NotFoundError') throw e; }
+    }
+};
 
 // How the runtime's files are fetched on a packed site (web/pack.py; a site as built has no build.json, and the
 // runtime fetches everything itself). The site's build.json says: the build's name; which files are kept gzipped
@@ -313,6 +408,7 @@ function withLoader(builder, loader) { return loader ? builder.withResourceLoade
 
 async function start(m) {
     const t0 = performance.now(), seconds = () => (performance.now() - t0) / 1000;
+    folder.can = !!m.folders;
     canvas = m.canvas; canvas.width = m.width; canvas.height = m.height;
     gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false });
     if (!gl) throw new Error('This browser gives no WebGL2 context to a worker (3D graphics may be turned off in its settings, or the graphics driver refused).');
@@ -353,13 +449,15 @@ async function start(m) {
         showCursor: css => postMessage({ type: 'cursor', css }),
         showTitle: text => postMessage({ type: 'title', text }),
         writeClipboard: text => postMessage({ type: 'clipboard', text }),
-        pickFile: (id, save, title, name, types) => postMessage({ type: 'pick', id, save, title, name, types }),
+        pickFile: (id, save, title, name, types, several) => postMessage({ type: 'pick', id, save, title, name, types, several }),
         beat: done => postMessage({ type: 'opening', on: !done }),
         deliver: (token, name, view) => { const data = view.slice().buffer; postMessage({ type: 'deliver', token, name, data }, [data]); },
-        store, unstore,
+        store, unstore, settled: () => kept.chain,
         showDirty: dirty => postMessage({ type: 'dirty', dirty }),
         showKeyboard: on => postMessage({ type: 'keyboard', on }),
         openLink: url => postMessage({ type: 'link', url }),
+        showFile: (name, view) => { const data = view.slice().buffer; postMessage({ type: 'show', name, data }, [data]); },
+        ...folders,
         askInstall: () => postMessage({ type: 'install' }),
         startSlices,
     });
@@ -390,8 +488,10 @@ async function start(m) {
     const recovered = host.OpeningEnd();               // what became of the last design; asks, in the window, if it must
     // The Welcome dialog, over the start-up design (not when a test is driving, and not when the installed app was
     // started with a file: that file is waiting in the queue and is opened next, and the visitor came for it).
-    if (m.welcome && !recovered && !queued.some(q => q.type === 'launch')) host.Welcome();
-    postMessage({ type: 'ready', timings, gl: version, built, restored, recovered });
+    // Or in the workspace that the address names: then the visitor came for that.
+    const opened = m.workspace ? host.OpenWorkspace(m.workspace) : 0;
+    if (m.welcome && !opened && !recovered && !queued.some(q => q.type === 'launch')) host.Welcome();
+    postMessage({ type: 'ready', timings, gl: version, built, restored, recovered, fits: opened === 2 });
     shownYet = true;
     for (const q of queued.splice(0)) handle(q);
     // Once a second a frame is drawn whatever happens, as the desktop does (what the interface shows of time passing).
